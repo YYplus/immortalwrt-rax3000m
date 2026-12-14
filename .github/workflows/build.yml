@@ -1,0 +1,173 @@
+name: Build G-DOCK RAX3000M firmware
+on:
+  workflow_dispatch:
+    inputs:
+      use_cache:
+        description: Restore and save source and compiler caches
+        type: boolean
+        default: true
+  schedule:
+    - cron: '0 0 * * *'
+permissions:
+  contents: write
+concurrency:
+  group: rax3000m-firmware-main
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 360
+    env:
+      CCACHE_MAXSIZE: 2G
+    steps:
+      - name: Checkout build repository
+        uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Check upstream revision
+        id: check
+        shell: bash
+        run: |
+          set -euo pipefail
+          upstream=$(git ls-remote --exit-code --heads https://github.com/chasey-dev/immortalwrt-mt798x-rebase.git refs/heads/25.12 | awk '{print $1}')
+          [[ "$upstream" =~ ^[0-9a-f]{40}$ ]]
+          last=$(cat .last_sync_commit 2>/dev/null || true)
+          echo "upstream_commit=$upstream" >> "$GITHUB_OUTPUT"
+          echo "date=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch || "$upstream" != "$last" ]]; then
+            echo "need_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "need_build=false" >> "$GITHUB_OUTPUT"
+            echo "Upstream source unchanged; skip build."
+          fi
+      - name: Clone exact upstream source
+        if: steps.check.outputs.need_build == 'true'
+        env:
+          UPSTREAM_COMMIT: ${{ steps.check.outputs.upstream_commit }}
+        run: |
+          set -euo pipefail
+          git clone --branch 25.12 --single-branch https://github.com/chasey-dev/immortalwrt-mt798x-rebase.git openwrt
+          git -C openwrt checkout --detach "$UPSTREAM_COMMIT"
+          test "$(git -C openwrt rev-parse HEAD)" = "$UPSTREAM_COMMIT"
+      - name: Restore source cache
+        if: steps.check.outputs.need_build == 'true' && (github.event_name != 'workflow_dispatch' || inputs.use_cache)
+        uses: actions/cache/restore@v6.1.0
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: ${{ runner.os }}-rax3000m-dl-v1-${{ steps.check.outputs.upstream_commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-rax3000m-dl-v1-${{ steps.check.outputs.upstream_commit }}-
+            ${{ runner.os }}-rax3000m-dl-v1-
+      - name: Restore compiler cache
+        if: steps.check.outputs.need_build == 'true' && (github.event_name != 'workflow_dispatch' || inputs.use_cache)
+        uses: actions/cache/restore@v6.1.0
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ${{ runner.os }}-rax3000m-ccache-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            ${{ runner.os }}-rax3000m-ccache-v1-
+      - name: Prepare current upstream configuration and packages
+        if: steps.check.outputs.need_build == 'true'
+        run: bash scripts/prepare.sh
+      - name: Save source cache
+        if: steps.check.outputs.need_build == 'true' && (github.event_name != 'workflow_dispatch' || inputs.use_cache)
+        uses: actions/cache/save@v6.1.0
+        continue-on-error: true
+        with:
+          path: openwrt/dl
+          key: ${{ runner.os }}-rax3000m-dl-v1-${{ steps.check.outputs.upstream_commit }}-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Build firmware
+        if: steps.check.outputs.need_build == 'true'
+        working-directory: openwrt
+        run: |
+          set -euo pipefail
+          if ! make -j"$(nproc)"; then
+            echo "Parallel build failed; retry with verbose serial build."
+            make -j1 V=s
+          fi
+      - name: Compiler cache statistics
+        if: ${{ !cancelled() && steps.check.outputs.need_build == 'true' }}
+        run: |
+          export CCACHE_DIR="$GITHUB_WORKSPACE/openwrt/.ccache"
+          if [[ -x openwrt/staging_dir/host/bin/ccache ]]; then
+            openwrt/staging_dir/host/bin/ccache --show-stats || true
+          fi
+          du -sh openwrt/.ccache openwrt/dl 2>/dev/null || true
+          df -h .
+      - name: Save compiler cache
+        if: ${{ !cancelled() && steps.check.outputs.need_build == 'true' && (github.event_name != 'workflow_dispatch' || inputs.use_cache) }}
+        uses: actions/cache/save@v6.1.0
+        continue-on-error: true
+        with:
+          path: openwrt/.ccache
+          key: ${{ runner.os }}-rax3000m-ccache-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Validate firmware and prepare release
+        if: steps.check.outputs.need_build == 'true'
+        run: |
+          set -euo pipefail
+          cd openwrt
+          bash ../scripts/validate.sh firmware
+          out=bin/targets/mediatek/filogic
+          rm -rf "$out/packages"
+          cp ../build-metadata.txt "$out/build-metadata.txt"
+          cd ..
+          {
+            echo 'G-DOCK / CMCC RAX3000M (eMMC / NAND)'
+            echo
+            echo 'Built from the chasey-dev 25.12 branch with current upstream device defaults.'
+            echo 'Includes Vantage, OpenClash, disk management and Simplified Chinese.'
+            echo 'Use the matching sysupgrade image; do not flash bootloader files for routine upgrades.'
+            echo
+            echo 'Exact source and package revisions:'
+            echo '~~~text'
+            cat build-metadata.txt
+            echo '~~~'
+          } > release-notes.md
+      - name: Upload firmware artifact
+        if: steps.check.outputs.need_build == 'true'
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: g-dock-rax3000m-${{ github.run_number }}-${{ github.run_attempt }}
+          path: openwrt/bin/targets/mediatek/filogic/*
+          if-no-files-found: error
+          compression-level: 0
+      - name: Publish GitHub Release
+        if: steps.check.outputs.need_build == 'true'
+        uses: softprops/action-gh-release@v3.0.6
+        with:
+          name: "G-DOCK RAX3000M ${{ steps.check.outputs.date }} #${{ github.run_number }}"
+          tag_name: build-${{ steps.check.outputs.date }}-${{ github.run_number }}
+          target_commitish: ${{ github.sha }}
+          body_path: release-notes.md
+          fail_on_unmatched_files: true
+          files: openwrt/bin/targets/mediatek/filogic/*
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Record successfully published upstream revision
+        if: steps.check.outputs.need_build == 'true'
+        env:
+          UPSTREAM_COMMIT: ${{ steps.check.outputs.upstream_commit }}
+        run: |
+          set -euo pipefail
+          test -n "$UPSTREAM_COMMIT"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          for attempt in 1 2 3 4 5; do
+            git fetch origin main
+            git reset --hard origin/main
+            printf '%s\n' "$UPSTREAM_COMMIT" > .last_sync_commit
+            git add .last_sync_commit
+            if git diff --cached --quiet; then
+              exit 0
+            fi
+            git commit -m 'Record published upstream revision'
+            if git push origin HEAD:main; then
+              exit 0
+            fi
+            sleep "$attempt"
+          done
+          echo "::error::Could not update sync marker after successful publication."
+          exit 1

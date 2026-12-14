@@ -1,0 +1,4 @@
+/openwrt/
+/build-metadata.txt
+/release-notes.md
+__pycache__/
