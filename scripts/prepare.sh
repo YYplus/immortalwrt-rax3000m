@@ -12,18 +12,6 @@ mkdir -p dl .ccache
 } > feeds.conf
 ./scripts/feeds update -a
 
-# Temporary workaround for immortalwrt/packages#2022.
-rust_makefile=feeds/packages/lang/rust/Makefile
-if grep -Fq 'llvm.download-ci-llvm=true' "$rust_makefile"; then
-  sed -i 's/llvm\.download-ci-llvm=true/llvm.download-ci-llvm=false/g' "$rust_makefile"
-  grep -Fq 'llvm.download-ci-llvm=false' "$rust_makefile"
-  echo "Rust: building LLVM locally"
-elif grep -Fq 'llvm.download-ci-llvm=false' "$rust_makefile"; then
-  echo "Rust: upstream already disables CI LLVM downloads"
-else
-  echo "::warning::Rust LLVM setting changed upstream; review issue #2022"
-fi
-
 ./scripts/feeds install -a
 test -f package/feeds/openclash/luci-app-openclash/Makefile
 test "$(realpath package/feeds/openclash/luci-app-openclash)" = "$(realpath feeds/openclash/luci-app-openclash)"
@@ -56,7 +44,6 @@ bash "$root/scripts/validate.sh" config
   printf 'OpenClash source: vernesong/OpenClash\n'
   grep -E '^PKG_VERSION[:?]?=' feeds/openclash/luci-app-openclash/Makefile || true
   grep -E '^CONFIG_MTK_MT_WIFI_(DRIVER_VERSION_.*=y|FIRMWARE_PATH_MT7981=)' .config || true
-  grep -F 'llvm.download-ci-llvm=' "$rust_makefile" || true
 } | tee "$root/build-metadata.txt"
 make download -j"$(nproc)"
 df -h .

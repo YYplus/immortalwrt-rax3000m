@@ -8,7 +8,7 @@ Independent build configuration for CMCC RAX3000M (eMMC/NAND), based on [chasey-
 - Fetch and check out the exact detected revision. Inherit its MT7981 AX3000 template and select only CMCC RAX3000M. Apply only `config/custom.config`, not a frozen full config.
 - Inherit upstream feed definitions; update feeds during each build. Prefer the official OpenClash source over the duplicate LuCI package; exclude the unhosted OpenClash APK feed at runtime.
 - Vantage: latest stable GitHub Release at build time; theme, dashboard and Chinese translations. Wi-Fi driver, firmware, kernel and toolchain follow the upstream template.
-- Keep the documented Rust LLVM workaround, native ccache and source download cache.
+- Use upstream Rust configuration, native ccache and source download cache.
 - Verify required configuration and manifest entries, device profile, sysupgrade/recovery images and checksums before upload. Publish the Release before updating `.last_sync_commit`.
 - Record actual source, feed and Vantage revisions in `build-metadata.txt` and Release notes.
 
