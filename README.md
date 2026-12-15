@@ -18,8 +18,8 @@ G-DOCK hostname; 192.168.15.1/24 LAN on default installations; Vantage default t
 
 ## Build and test
 
-Use [Actions](https://github.com/YYplus/immortalwrt-rax3000m/actions/workflows/build.yml) to run manually. Cache storage is repository-local; the first build starts cold. The new repository must pass a first build and manifest comparison, then real-device testing before replacing the previous firmware workflow.
+Use [Actions](https://github.com/YYplus/immortalwrt-rax3000m/actions/workflows/build.yml) to run manually. Cache storage is repository-local; the first build starts cold. The initial builds and firmware validation have passed. The maintainer has tested the firmware on a physical G-DOCK RAX3000M and reports stable operation. This repository is now the active firmware build project.
 
 APK package repositories are upstream binary repositories, not an exact match for every custom build. Do not blindly upgrade kernel or kmods, and avoid bulk package upgrades. For routine firmware upgrades use the matching RAX3000M sysupgrade image, not bootloader files. Back up settings first.
 
-Previous repository: https://github.com/YYplus/immortalwrt-mt798x-25.12 (retained unchanged).
+The previous repository (`YYplus/immortalwrt-mt798x-25.12`) has been deleted and superseded by this repository.
