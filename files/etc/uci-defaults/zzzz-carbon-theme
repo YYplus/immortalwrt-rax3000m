@@ -1,9 +1,0 @@
-#!/bin/sh
-# Select Carbon even when sysupgrade restored a previously registered theme.
-[ -f /usr/share/ucode/luci/template/themes/carbon/header.ut ] || exit 1
-uci set luci.themes.Carbon='/luci-static/carbon' || exit 1
-uci set luci.main.mediaurlbase='/luci-static/carbon' || exit 1
-if [ "$(uci -q get luci.themes.Vantage)" = /luci-static/vantage ]; then
-    uci -q delete luci.themes.Vantage || exit 1
-fi
-uci commit luci

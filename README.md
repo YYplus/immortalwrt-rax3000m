@@ -1,23 +1,18 @@
 # G-DOCK / RAX3000M firmware
 
-Independent build configuration for CMCC RAX3000M (eMMC/NAND), based on [chasey-dev/immortalwrt-mt798x-rebase](https://github.com/chasey-dev/immortalwrt-mt798x-rebase), branch `25.12`.
+ImmortalWrt 25.12 for CMCC RAX3000M (eMMC/NAND), based on [chasey-dev's MT7981 AX3000 template](https://github.com/chasey-dev/immortalwrt-mt798x-rebase/blob/25.12/defconfig/mt7981-ax3000.config).
 
-## Build policy
+Clean installs use the hostname `G-DOCK`, LAN address `192.168.15.1/24`, Simplified Chinese and the Carbon theme. The firmware includes OpenClash, USB storage, disk management, HNAT, MTK EQoS and UPnP.
 
-- Scheduled daily at 00:00 UTC. Scheduled builds run only when the upstream **main source revision** differs from the last successfully published revision. Manual builds always run.
-- Fetch and check out the exact detected revision. Inherit its MT7981 AX3000 template and select only CMCC RAX3000M. Apply only `config/custom.config`, not a frozen full config.
-- Inherit upstream feed definitions; update feeds during each build. Prefer the official OpenClash source over the duplicate LuCI package; exclude the unhosted OpenClash APK feed at runtime.
-- Carbon: latest stable GitHub Release at build time; theme with built-in dashboard and translations. Wi-Fi driver, firmware, kernel and toolchain follow the upstream template.
-- Use upstream Rust configuration, native ccache and source download cache.
-- Verify required configuration and manifest entries, device profile, sysupgrade/recovery images and checksums before upload. Publish the Release before updating `.last_sync_commit`.
-- Record actual source, feed and Carbon revisions in `build-metadata.txt` and Release notes.
+## Upgrades
 
-## Defaults and features
+Back up your settings and use the matching RAX3000M sysupgrade image from [Releases](https://github.com/YYplus/immortalwrt-rax3000m/releases). Avoid bulk APK upgrades, especially for the kernel and kernel modules. Binary feeds can differ from this build.
 
-G-DOCK hostname; 192.168.15.1/24 LAN on default installations; Carbon default theme; Simplified Chinese; OpenClash, disk management, USB storage, HNAT, MTK EQoS and UPnP. Preserve current user-specific network settings when possible.
+## Builds
 
-## Build and test
+- [Actions](https://github.com/YYplus/immortalwrt-rax3000m/actions/workflows/build.yml) checks the upstream revision daily at 00:00 UTC. Scheduled builds skip unchanged revisions. Manual runs always build.
+- Each build selects only RAX3000M and applies [local settings](config/custom.config) to the upstream template. Wireless drivers, firmware, kernel and toolchain follow upstream.
+- Builds refresh upstream feeds, use the official OpenClash source and pull the latest stable [Carbon release](https://github.com/mrjoechen/luci-theme-carbon/releases/latest). Carbon handles theme registration and selection.
+- The workflow verifies the device profile, package manifest, images and checksums before publishing. Release notes and `build-metadata.txt` record the source revisions.
 
-Use [Actions](https://github.com/YYplus/immortalwrt-rax3000m/actions/workflows/build.yml) to run manually. Cache storage is repository-local; the first build starts cold. The initial builds and firmware validation have passed. The maintainer has tested the firmware on a physical G-DOCK RAX3000M and reports stable operation. This repository is now the active firmware build project.
-
-APK package repositories are upstream binary repositories, not an exact match for every custom build. Do not blindly upgrade kernel or kmods, and avoid bulk package upgrades. For routine firmware upgrades use the matching RAX3000M sysupgrade image, not bootloader files. Back up settings first.
+The maintainer reports stable operation on a physical G-DOCK RAX3000M.

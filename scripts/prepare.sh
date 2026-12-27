@@ -24,7 +24,7 @@ git clone --depth 1 --branch "$CARBON_TAG" https://github.com/mrjoechen/luci-the
 
 python3 "$root/scripts/merge-config.py" defconfig/mt7981-ax3000.config "$root/config/custom.config" .config
 mkdir -p files/etc/uci-defaults
-for name in 94-g-dock-lan 95-g-dock-hostname zzzz-carbon-theme; do
+for name in 94-g-dock-lan 95-g-dock-hostname; do
   install -m 0755 "$root/files/etc/uci-defaults/$name" "files/etc/uci-defaults/$name"
 done
 make defconfig
