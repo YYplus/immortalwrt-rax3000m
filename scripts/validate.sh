@@ -2,8 +2,7 @@
 set -euo pipefail
 # Run from the upstream build directory.
 required_packages=(
-  luci-app-openclash luci-theme-vantage luci-app-vantage
-  luci-i18n-vantage-zh-cn luci-i18n-vantage-theme-zh-cn
+  luci-app-openclash luci-theme-carbon
   luci-app-diskman luci-i18n-diskman-zh-cn
   kmod-mt_wifi kmod-mediatek_hnat mtwifi-cfg-ucode
   luci-app-mtwifi-cfg luci-app-turboacc-mtk luci-app-eqos-mtk
@@ -13,6 +12,10 @@ required_packages=(
 )
 case "${1:-}" in
   config)
+    if grep -Eq '^CONFIG_PACKAGE_luci-(app|theme|i18n)-vantage[^=]*=[ym]$' .config; then
+      echo "::error::Unexpected Vantage package selected"
+      exit 1
+    fi
     for option in CONFIG_TARGET_mediatek_filogic_DEVICE_cmcc_rax3000m CONFIG_CCACHE CONFIG_USE_APK CONFIG_SIGNATURE_CHECK; do
       grep -Fxq "$option=y" .config || { echo "::error::Missing $option=y"; exit 1; }
     done
@@ -35,6 +38,10 @@ case "${1:-}" in
       awk -v p="$pkg" '$1 == p {found=1} END {exit !found}' "$manifest" ||
         { echo "::error::Required package missing from manifest: $pkg"; exit 1; }
     done
+    if grep -Eq '^luci-(app|theme|i18n)-vantage' "$manifest"; then
+      echo "::error::Unexpected Vantage package in firmware"
+      exit 1
+    fi
     if awk '$1 == "swconfig" {found=1} END {exit !found}' "$manifest"; then
       echo "::error::Legacy swconfig was included"
       exit 1

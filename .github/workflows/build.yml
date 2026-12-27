@@ -118,7 +118,7 @@ jobs:
             echo 'G-DOCK / CMCC RAX3000M (eMMC / NAND)'
             echo
             echo 'Built from the chasey-dev 25.12 branch with current upstream device defaults.'
-            echo 'Includes Vantage, OpenClash, disk management and Simplified Chinese.'
+            echo 'Includes Carbon, OpenClash, disk management and Simplified Chinese.'
             echo 'Use the matching sysupgrade image; do not flash bootloader files for routine upgrades.'
             echo
             echo 'Exact source and package revisions:'
