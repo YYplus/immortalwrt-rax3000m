@@ -4,6 +4,14 @@ root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 cd "$root/openwrt"
 mkdir -p dl .ccache
 
+# Use one SSID when MTK creates the default 2.4 GHz and 5 GHz interfaces.
+wifi_defaults=package/mtk/applications/mtwifi-cfg-ucode/files/lib/wifi/mtwifi.uc
+sed -Ei 's/ssid: "ImmortalWrt-(2\.4G|5G)"/ssid: "G-DOCK_20E0"/g' "$wifi_defaults"
+[[ $(grep -Fc 'ssid: "G-DOCK_20E0"' "$wifi_defaults") == 2 ]] || {
+  echo "::error::Check upstream MTK SSID defaults"
+  exit 1
+}
+
 # Official OpenClash takes precedence over the duplicate in LuCI.
 # All other feeds follow the exact upstream checkout.
 {

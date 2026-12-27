@@ -2,7 +2,7 @@
 
 ImmortalWrt 25.12 for CMCC RAX3000M (eMMC/NAND), based on [chasey-dev's MT7981 AX3000 template](https://github.com/chasey-dev/immortalwrt-mt798x-rebase/blob/25.12/defconfig/mt7981-ax3000.config).
 
-Clean installs use the hostname `G-DOCK`, LAN address `192.168.15.1/24`, Simplified Chinese and the Carbon theme. The firmware includes OpenClash, USB storage, disk management, HNAT, MTK EQoS and UPnP.
+Clean installs use the hostname `G-DOCK`, LAN address `192.168.15.1/24`, Wi-Fi SSID `G-DOCK_20E0` on both 2.4 GHz and 5 GHz, Simplified Chinese and the Carbon theme. The firmware includes OpenClash, USB storage, disk management, HNAT, MTK EQoS and UPnP.
 
 ## Upgrades
 
